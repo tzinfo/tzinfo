@@ -41,13 +41,13 @@ module TZInfo
         check_scan(s, /([^-+,\d<][^-+,\d]*) | <([^>]+)>/x)
         std_abbrev = @string_deduper.dedupe(RubyCoreSupport.untaint(s[1] || s[2]))
         check_scan(s, /([-+]?\d+)(?::(\d+)(?::(\d+))?)?/)
-        std_offset = get_offset_from_hms(s[1], s[2], s[3])
+        std_offset = hms_to_i(s[1], s[2], s[3])
 
         if s.scan(/([^-+,\d<][^-+,\d]*) | <([^>]+)>/x)
           dst_abbrev = @string_deduper.dedupe(RubyCoreSupport.untaint(s[1] || s[2]))
 
           if s.scan(/([-+]?\d+)(?::(\d+)(?::(\d+))?)?/)
-            dst_offset = get_offset_from_hms(s[1], s[2], s[3])
+            dst_offset = hms_to_i(s[1], s[2], s[3])
           else
             # POSIX is negative for ahead of UTC.
             dst_offset = std_offset - 3600
@@ -99,7 +99,7 @@ module TZInfo
 
         if s.scan(/\//)
           check_scan(s, /([-+]?\d+)(?::(\d+)(?::(\d+))?)?/)
-          transition_at = get_seconds_after_midnight_from_hms(s[1], s[2], s[3])
+          transition_at = hms_to_i(s[1], s[2], s[3])
         else
           transition_at = 7200
         end
@@ -119,44 +119,22 @@ module TZInfo
         end
       end
 
-      # Returns an offset in seconds from hh:mm:ss values. The value can be
-      # negative. -02:33:12 would represent 2 hours, 33 minutes and 12 seconds
-      # ahead of UTC.
+      # Converts a timespan from hours, minutes and seconds to seconds.
       #
-      # @param h [String] the hours.
+      # @param h [String] the hours and optional sign.
       # @param m [String] the minutes.
       # @param s [String] the seconds.
       # @return [Integer] the offset.
-      # @raise [InvalidPosixTimeZone] if the mm and ss values are greater than
-      #   59.
-      def get_offset_from_hms(h, m, s)
-        h = h.to_i
+      # @raise [InvalidPosixTimeZone] if the m or s values are greater than 59.
+      def hms_to_i(h, m, s)
+        negative = h.start_with?('-')
+        h = h.to_i.abs
         m = m.to_i
         s = s.to_i
-        raise InvalidPosixTimeZone, "Invalid minute #{m} in offset for POSIX-style time zone string." if m > 59
-        raise InvalidPosixTimeZone, "Invalid second #{s} in offset for POSIX-style time zone string." if s > 59
-        magnitude = (h.abs * 60 + m) * 60 + s
-        h < 0 ? -magnitude : magnitude
-      end
-
-      # Returns the seconds from midnight from hh:mm:ss values. Hours can exceed
-      # 24 for a time on the following day. Hours can be negative to subtract
-      # hours from midnight on the given day. -02:33:12 represents 22:33:12 on
-      # the prior day.
-      #
-      # @param h [String] the hour.
-      # @param m [String] the minutes past the hour.
-      # @param s [String] the seconds past the minute.
-      # @return [Integer] the number of seconds after midnight.
-      # @raise [InvalidPosixTimeZone] if the mm and ss values are greater than
-      #   59.
-      def get_seconds_after_midnight_from_hms(h, m, s)
-        h = h.to_i
-        m = m.to_i
-        s = s.to_i
-        raise InvalidPosixTimeZone, "Invalid minute #{m} in time for POSIX-style time zone string." if m > 59
-        raise InvalidPosixTimeZone, "Invalid second #{s} in time for POSIX-style time zone string." if s > 59
-        (h * 3600) + m * 60 + s
+        raise InvalidPosixTimeZone, "Invalid minute #{m} in timespan for POSIX-style time zone string." if m > 59
+        raise InvalidPosixTimeZone, "Invalid second #{s} in timespan for POSIX-style time zone string." if s > 59
+        seconds = (h * 60 + m) * 60 + s
+        negative ? -seconds : seconds
       end
 
       # Scans for a pattern and raises an exception if the pattern does not
