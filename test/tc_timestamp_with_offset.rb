@@ -97,6 +97,20 @@ class TCTimestampWithOffset < Minitest::Test
     assert_equal('TEST %Z %TEST %%Z %%TEST', two.strftime('%Z %%Z %%%Z %%%%Z %%%%%Z'))
   end
 
+  def test_strftime_zone_with_flags_and_width
+    two = timestamp_with_offset(2017,1,15,23,0,1,TimezoneOffset.new(0, 3600, 'Test'))
+    assert_equal('Test', two.strftime('%-Z'))
+    assert_equal('TEST', two.strftime('%^Z'))
+    assert_equal('test', two.strftime('%#Z'))
+    assert_equal('Test', two.strftime('%2Z'))
+    assert_equal('    Test', two.strftime('%8Z'))
+    assert_equal('    Test', two.strftime('%_8Z'))
+    assert_equal('0000Test', two.strftime('%08Z'))
+    assert_equal('Test', two.strftime('%-8Z'))
+    assert_equal('0000TEST', two.strftime('%^08Z'))
+    assert_equal('%-Z %Test %8Z %    Test', two.strftime('%%-Z %%%-Z %%8Z %%%8Z'))
+  end
+
   def test_strftime_handles_percent_in_abbreviation
     two = timestamp_with_offset(2017,1,15,23,0,1,TimezoneOffset.new(0, 0, '%H:%M:%S'))
     assert_equal('%H:%M:%S', two.strftime('%Z'))
