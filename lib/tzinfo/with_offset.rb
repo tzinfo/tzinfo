@@ -10,8 +10,9 @@ module TZInfo
   module WithOffset
     # Overrides the `Time`, `DateTime` or {Timestamp} version of `strftime`,
     # replacing `%Z` with the {TimezoneOffset#abbreviation abbreviation} of the
-    # associated {TimezoneOffset}. If there is no associated offset, `%Z` is
-    # expanded by the base class instead.
+    # associated {TimezoneOffset}. Flags and a width (for example, `%^10Z`) are
+    # supported. If there is no associated offset, `%Z` is expanded by the base
+    # class instead.
     #
     # All the format directives handled by the base class are supported.
     #
@@ -22,15 +23,26 @@ module TZInfo
       raise ArgumentError, 'format must be specified' unless format
 
       if_timezone_offset do |o|
-        abbreviation = nil
+        # Longer widths are left to the base class, which limits them.
+        format = format.gsub(/%(%*)([-0_^#]*)(\d{0,4})Z/) do |directive|
+          # Return %%Z unchanged so the real strftime treats it as a literal %Z
+          # too.
+          next directive if $1.length.odd?
 
-        format = format.gsub(/%(%*)Z/) do
-          if $1.length.odd?
-            # Return %%Z so the real strftime treats it as a literal %Z too.
-            "#$1%Z"
-          else
-            "#$1#{abbreviation ||= o.abbreviation.gsub(/%/, '%%')}"
+          percents, flags, width = $1, $2, $3.to_i
+          abbreviation = o.abbreviation
+
+          if flags.include?('#')
+            abbreviation = abbreviation.downcase
+          elsif flags.include?('^')
+            abbreviation = abbreviation.upcase
           end
+
+          unless flags.include?('-')
+            abbreviation = abbreviation.rjust(width, flags =~ /0[^_]*\z/ ? '0' : ' ')
+          end
+
+          "#{percents}#{abbreviation.gsub(/%/, '%%')}"
         end
       end
 

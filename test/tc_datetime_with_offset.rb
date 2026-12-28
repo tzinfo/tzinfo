@@ -54,6 +54,20 @@ class TCDateTimeWithOffset < Minitest::Test
     assert_equal('TEST %Z %TEST %%Z %%TEST', dtwo.strftime('%Z %%Z %%%Z %%%%Z %%%%%Z'))
   end
 
+  def test_strftime_zone_with_flags_and_width
+    dtwo = datetime_with_offset(2017,1,15,23,0,1,TimezoneOffset.new(0, 3600, 'Test'))
+    assert_equal('Test', dtwo.strftime('%-Z'))
+    assert_equal('TEST', dtwo.strftime('%^Z'))
+    assert_equal('test', dtwo.strftime('%#Z'))
+    assert_equal('Test', dtwo.strftime('%2Z'))
+    assert_equal('    Test', dtwo.strftime('%8Z'))
+    assert_equal('    Test', dtwo.strftime('%_8Z'))
+    assert_equal('0000Test', dtwo.strftime('%08Z'))
+    assert_equal('Test', dtwo.strftime('%-8Z'))
+    assert_equal('0000TEST', dtwo.strftime('%^08Z'))
+    assert_equal('%-Z %Test %8Z %    Test', dtwo.strftime('%%-Z %%%-Z %%8Z %%%8Z'))
+  end
+
   def test_strftime_handles_percent_in_abbreviation
     dtwo = datetime_with_offset(2017,1,15,23,0,1,TimezoneOffset.new(0, 0, '%H:%M:%S'))
     assert_equal('%H:%M:%S', dtwo.strftime('%Z'))
