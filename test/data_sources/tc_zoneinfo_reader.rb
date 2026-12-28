@@ -518,6 +518,50 @@ module DataSources
       end
     end
 
+    # ttisutccnt, ttisstdcnt, timecnt, typecnt and charcnt with the number of bytes to write after the header.
+    [
+      [0, 0, 100, 1, 4, 6 + 4],
+      [0, 0, 0x10000000, 1, 4, 16],
+      [0, 0, 0xffffffff, 1, 4, 16],
+      [0, 0, 0, 100, 4, 4],
+      [0, 0, 0, 0xffffffff, 4, 16],
+      [0, 0, 0, 1, 100, 6],
+      [0, 0, 0, 1, 0xffffffff, 16],
+      [0xffffffff, 0xffffffff, 0, 0xffffffff, 4, 16],
+      [100, 100, 0, 100, 4, 100 * 6 + 4]
+    ].each do |params|
+      ttisutccnt, ttisstdcnt, timecnt, typecnt, charcnt, remainder = params
+      params_string = params.join('_')
+
+      define_method("test_read_section1_counts_exceed_file_size_for_#{params_string}") do
+        Tempfile.open('tzinfo-test-zone') do |file|
+          file.binmode
+          file.write(['TZif', ttisutccnt, ttisstdcnt, 0, timecnt, typecnt, charcnt].pack('a5 x15 N6'))
+          file.write("\0" * remainder)
+          file.flush
+
+          expected_size = timecnt * 5 + typecnt * 6 + charcnt + ttisstdcnt + ttisutccnt
+          error = assert_raises(InvalidZoneinfoFile) { @reader.read(file.path) }
+          assert_equal("Expected #{expected_size} bytes reading '#{file.path}', but got #{remainder} bytes", error.message)
+        end
+      end
+
+      define_method("test_read_section2_counts_exceed_file_size_for_#{params_string}") do
+        Tempfile.open('tzinfo-test-zone') do |file|
+          file.binmode
+          file.write(['TZif2', 0, 0, 0, 0, 1, 4].pack('a5 x15 N6'))
+          file.write("\0" * (1 * 6 + 4))
+          file.write(['TZif2', ttisutccnt, ttisstdcnt, 0, timecnt, typecnt, charcnt].pack('a5 x15 N6'))
+          file.write("\0" * remainder)
+          file.flush
+
+          expected_size = timecnt * 9 + typecnt * 6 + charcnt + ttisstdcnt + ttisutccnt
+          error = assert_raises(InvalidZoneinfoFile) { @reader.read(file.path) }
+          assert_equal("Expected #{expected_size} bytes reading '#{file.path}', but got #{remainder} bytes", error.message)
+        end
+      end
+    end
+
     def test_read_too_few_section1_is_std_indicators
       offsets = [
         {gmtoff: 3542, isdst: false, abbrev: 'LMT'},
