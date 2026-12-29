@@ -20,7 +20,7 @@ module DataSources
     end
 
     MIN_FORMAT = 1
-    MAX_FORMAT = 3
+    MAX_FORMAT = 4
 
     def create_abbrevs(offsets, abbrev_separator)
       abbrevs = offsets.collect {|o| o[:abbrev]}.uniq
@@ -477,14 +477,14 @@ module DataSources
     def test_read_invalid_version
       offsets = [{gmtoff: -12094, isdst: false, abbrev: 'LT'}]
 
-      tzif_test(offsets, [], magic: 'TZif4') do |path, format|
+      tzif_test(offsets, [], magic: 'TZif5') do |path, format|
         error = assert_raises(InvalidZoneinfoFile) { @reader.read(path) }
         assert_equal("The file '#{path}' contains a version of the zoneinfo format that is not currently supported.", error.message)
       end
     end
 
     def test_read_invalid_section2_magic
-      ['TZif4', 'tzif2', '12345'].each do |section2_magic|
+      ['TZif5', 'tzif2', '12345'].each do |section2_magic|
         offsets = [{gmtoff: -12094, isdst: false, abbrev: 'LT'}]
 
         tzif_test(offsets, [], min_format: 2, section2_magic: section2_magic) do |path, format|

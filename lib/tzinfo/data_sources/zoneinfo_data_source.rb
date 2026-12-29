@@ -20,7 +20,7 @@ module TZInfo
     end
 
     # A DataSource implementation that loads data from a 'zoneinfo' directory
-    # containing compiled "TZif" version 3 (or earlier) files in addition to
+    # containing compiled "TZif" version 4 (or earlier) files in addition to
     # iso3166.tab and zone1970.tab or zone.tab index files.
     #
     # To have TZInfo load the system zoneinfo files, call
@@ -58,8 +58,8 @@ module TZInfo
     #     File.open(File.join(dir, zone_identifier), 'r') {|f| f.read(5) }
     #
     # If the last line returns `"TZif\\x00"`, then you have a 32-bit zoneinfo
-    # file. If it returns `"TZif2"` or `"TZif3"` then you have a 64-bit zoneinfo
-    # file.
+    # file. If it returns `"TZif2"`, `"TZif3"` or `"TZif4"` then you have a
+    # 64-bit zoneinfo file.
     #
     # It is also worth noting that as of the 2017c release of the IANA Time Zone
     # Database, 64-bit zoneinfo files only include future transitions up to

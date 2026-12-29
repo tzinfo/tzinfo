@@ -8,7 +8,10 @@ module TZInfo
     class InvalidZoneinfoFile < StandardError
     end
 
-    # Reads compiled zoneinfo TZif (\0, 2 or 3) files.
+    # Reads compiled zoneinfo TZif (\0, 2, 3 or 4) files. Version 4 only
+    # differs from version 3 in leap second records, which are rejected
+    # below, so version 4 files without leap second data can be read in
+    # the same way as version 3 files.
     class ZoneinfoReader #:nodoc:
       # The year to generate transitions up to.
       #
@@ -349,13 +352,13 @@ module TZInfo
           raise InvalidZoneinfoFile, "The file '#{file.path}' does not start with the expected header."
         end
 
-        unless version == '2' || version == '3' || version == "\0"
+        unless version == '2' || version == '3' || version == '4' || version == "\0"
           raise InvalidZoneinfoFile, "The file '#{file.path}' contains a version of the zoneinfo format that is not currently supported."
         end
 
         validate_header_counts(file, ttisutccnt, ttisstdcnt, typecnt)
 
-        if version == '2' || version == '3'
+        if version == '2' || version == '3' || version == '4'
           # Skip the first 32-bit section and read the header of the second 64-bit section
           file.seek(timecnt * 5 + typecnt * 6 + charcnt + leapcnt * 8 + ttisstdcnt + ttisutccnt, IO::SEEK_CUR)
 
